@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JuniorLore — Analizador de contratos y T&C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+    --ink: #1B2130;
+    --ink-soft: #262D40;
+    --ink-line: #3A4258;
+    --paper: #EDE6D6;
+    --paper-dim: #D9D0BC;
+    --amber: #E3A94A;
+    --amber-soft: rgba(227,169,74,0.12);
+    --plum: #8B7FC7;
+    --riesgo-alto: #E2543E;
+    --riesgo-medio: #E3A94A;
+    --riesgo-bajo: #6FA287;
+    --text-hi: #F5F1E7;
+    --text-lo: #9BA3BA;
+    --font-display: 'Fraunces', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(139,127,199,0.10), transparent),
+      radial-gradient(ellipse 700px 400px at 100% 20%, rgba(227,169,74,0.06), transparent),
+      var(--ink);
+    color: var(--text-hi);
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px 80px; }
+
+  /* Nav */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(30,36,48,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ink-line);
+    margin-bottom: 36px;
+  }
+  .topbar-inner {
+    max-width: 920px; margin: 0 auto; padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .logo-mark { flex-shrink: 0; display: flex; }
+  .brand h1 {
+    font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .brand h1 .lore { color: var(--amber); font-style: italic; }
+
+  .nav-tabs { display: flex; gap: 4px; background: var(--ink-soft); padding: 4px; border-radius: 8px; }
+  .nav-tab {
+    font-family: var(--font-body); font-size: 13px; font-weight: 500;
+    color: var(--text-lo); background: transparent; border: none;
+    padding: 8px 16px; border-radius: 6px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .nav-tab.active { background: var(--amber); color: var(--ink); font-weight: 600; }
+  .nav-tab:not(.active):hover { color: var(--text-hi); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Hero */
+  .hero { padding: 24px 0 40px; }
+  .hero-eyebrow {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--plum); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hero-eyebrow::before { content: ''; width: 16px; height: 1px; background: var(--plum); }
+  .hero h2 {
+    font-family: var(--font-display); font-size: 36px; font-weight: 600;
+    line-height: 1.18; max-width: 580px; margin-bottom: 14px; letter-spacing: -0.01em;
+  }
+  .hero p { color: var(--text-lo); font-size: 15.5px; max-width: 480px; line-height: 1.65; }
+
+  /* Stepper */
+  .stepper { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  .step-pill {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-lo); padding: 7px 14px 7px 8px; border-radius: 20px; border: 1px solid var(--ink-line);
+  }
+  .step-pill .n {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--ink-line); color: var(--text-lo);
+    display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0;
+  }
+  .step-pill.active { border-color: var(--amber); color: var(--text-hi); }
+  .step-pill.active .n { background: var(--amber); color: var(--ink); }
+  .step-pill.done { color: var(--riesgo-bajo); border-color: var(--riesgo-bajo); }
+  .step-pill.done .n { background: var(--riesgo-bajo); color: var(--ink); }
+  .step-connector { width: 20px; height: 1px; background: var(--ink-line); }
+
+  .step-view { display: none; }
+  .step-view.active { display: block; }
+
+  /* Doc input tabs */
+  .doc-input-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .doc-input-tab {
+    font-family: var(--font-body); font-size: 12.5px; font-weight: 500;
+    padding: 8px 16px; border-radius: 6px; border: 1px solid var(--ink-line);
+    background: transparent; color: var(--text-lo); cursor: pointer;
+  }
+  .doc-input-tab.active { background: var(--amber); color: var(--ink); border-color: var(--amber); font-weight: 600; }
+
+  .drop-zone {
+    border: 1.5px dashed var(--ink-line); border-radius: 8px; padding: 36px 20px;
+    text-align: center; cursor: pointer; transition: border-color 0.15s ease;
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--amber); }
+  .drop-zone .icon { font-size: 26px; margin-bottom: 10px; }
+  .drop-zone p { font-size: 13.5px; color: var(--text-lo); }
+  .drop-zone .file-ok { color: var(--riesgo-bajo); font-family: var(--font-mono); font-size: 12.5px; margin-top: 8px; }
+
+  .extract-status {
+    font-family: var(--font-mono); font-size: 12px; color: var(--amber); margin-top: 10px; display: none;
+  }
+
+  /* Welcome */
+  .welcome { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 30px 0 36px; }
+  .welcome-step {
+    background: var(--ink-soft); border: 1px solid var(--ink-line); border-radius: 14px;
+    padding: 20px 18px; transition: border-color 0.2s ease;
+  }
+  .welcome-step:hover { border-color: var(--amber); }
+  .welcome-step .num {
+    font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--amber);
+    margin-bottom: 10px; font-style: italic;
+  }
+  .welcome-step p { font-size: 13px; line-height: 1.55; color: var(--text-hi); }
+  @media (max-width: 640px) { .welcome { grid-template-columns: 1fr; } }
+
+  /* Panels */
+  .input-panel { background: var(--ink-soft); border: 1px solid var(--ink-line); border-radius: 14px; padding: 26px; margin-bottom: 32px; }
+
+  .doc-name-row { margin-bottom: 16px; }
+  .doc-name-row label {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-lo); display: block; margin-bottom: 8px;
+  }
+  .doc-name-row input, .doc-name-row select {
+    width: 100%; background: var(--ink); border: 1px solid var(--ink-line);
+    border-radius: 6px; color: var(--text-hi); font-family: var(--font-body);
+    font-size: 14px; padding: 10px 14px; cursor: pointer;
+  }
+  .doc-name-row input:focus, .doc-name-row select:focus { outline: none; border-color: var(--amber); }
+  .doc-name-row input { cursor: text; }
+
+  .input-label {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--amber); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .upload-link {
+    font-family: var(--font-body); text-transform: none; letter-spacing: 0;
+    color: var(--text-lo); cursor: pointer; text-decoration: underline; font-size: 12px;
+  }
+  .upload-link:hover { color: var(--text-hi); }
+
+  textarea {
+    width: 100%; min-height: 140px; background: var(--ink); border: 1px solid var(--ink-line);
+    border-radius: 6px; color: var(--text-hi); font-family: var(--font-mono); font-size: 12.5px;
+    line-height: 1.6; padding: 14px; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--amber); }
+  textarea::placeholder { color: var(--text-lo); }
+
+  .btn-row { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+
+  .btn {
+    background: var(--amber); color: var(--ink); border: none; font-family: var(--font-body);
+    font-weight: 600; font-size: 14px; padding: 13px 26px; border-radius: 999px; cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(227,169,74,0.3); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-ghost {
+    background: transparent; color: var(--text-lo); border: 1px solid var(--ink-line);
+    font-family: var(--font-body); font-weight: 500; font-size: 13px; padding: 12px 20px;
+    border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .btn-ghost:hover { color: var(--text-hi); border-color: var(--text-lo); }
+
+  .btn-outline-amber {
+    background: transparent; color: var(--amber); border: 1px solid var(--amber);
+    font-family: var(--font-body); font-weight: 600; font-size: 13.5px; padding: 12px 22px;
+    border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .btn-outline-amber:hover { background: var(--amber-soft); }
+
+  .error-msg { color: var(--riesgo-alto); font-family: var(--font-mono); font-size: 12px; margin-top: 10px; display: none; }
+
+  .prompt-ready-box {
+    background: var(--ink); border: 1px solid var(--riesgo-bajo); border-radius: 8px;
+    padding: 18px 20px; margin-top: 18px; display: none;
+  }
+  .prompt-ready-box .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .prompt-ready-box .head .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--riesgo-bajo);
+  }
+  .prompt-ready-box .head span { font-family: var(--font-mono); font-size: 12px; color: var(--riesgo-bajo); }
+  .prompt-ready-box p { font-size: 13px; color: var(--text-lo); margin-bottom: 14px; line-height: 1.5; }
+  .prompt-preview {
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-hi); white-space: pre-wrap;
+    background: var(--ink-soft); padding: 14px 16px; border-radius: 6px; max-height: 220px;
+    overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--ink-line); line-height: 1.6;
+  }
+
+  /* Results (same as before) */
+  #results { display: none; opacity: 0; transition: opacity 0.4s ease; }
+  #results.show { opacity: 1; }
+
+  .score-block {
+    display: flex; align-items: center; gap: 28px; padding: 28px 8px 24px;
+    border-bottom: 1px dashed var(--ink-line); margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .seal { position: relative; width: 118px; height: 118px; flex-shrink: 0; }
+  .seal svg { transform: rotate(-90deg); }
+  .seal-bg { stroke: var(--ink-line); }
+  #seal-fg { transition: stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1), stroke 0.3s ease; }
+  .seal-value {
+    position: absolute; inset: 10px; border: 1px dashed var(--ink-line); border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .seal-num { font-family: var(--font-display); font-size: 32px; font-weight: 600; line-height: 1; font-style: italic; }
+  .seal-label { font-family: var(--font-mono); font-size: 8.5px; color: var(--text-lo); letter-spacing: 0.08em; margin-top: 4px; }
+
+  .score-text { flex: 1; min-width: 240px; }
+  .score-text .eyebrow {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--amber); margin-bottom: 8px; display: block;
+  }
+  .score-text p { font-size: 15px; line-height: 1.55; color: var(--text-hi); max-width: 520px; }
+
+  .verify-stamp {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 12px 8px 24px; margin-bottom: 20px; border-bottom: 1px dashed var(--ink-line);
+  }
+  .verify-left { display: flex; align-items: center; gap: 10px; }
+  .verify-icon {
+    width: 20px; height: 20px; border: 1.5px solid var(--riesgo-bajo); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .verify-icon::after { content: '✓'; color: var(--riesgo-bajo); font-size: 11px; font-weight: 700; }
+  .verify-text { font-family: var(--font-mono); font-size: 11px; color: var(--text-lo); }
+  .verify-text .hash { color: var(--amber); cursor: pointer; }
+  .verify-text .hash:hover { text-decoration: underline; }
+
+  .filters { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-tab {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 7px 14px; border-radius: 20px; border: 1px solid var(--ink-line); background: transparent;
+    color: var(--text-lo); cursor: pointer; transition: all 0.15s ease;
+  }
+  .filter-tab:hover { border-color: var(--text-lo); color: var(--text-hi); }
+  .filter-tab.active { background: var(--text-hi); color: var(--ink); border-color: var(--text-hi); }
+  .filter-tab.active.alto { background: var(--riesgo-alto); border-color: var(--riesgo-alto); color: #fff; }
+  .filter-tab.active.medio { background: var(--riesgo-medio); border-color: var(--riesgo-medio); color: var(--ink); }
+  .filter-tab.active.bajo { background: var(--riesgo-bajo); border-color: var(--riesgo-bajo); color: var(--ink); }
+
+  .clause {
+    display: flex; background: var(--ink-soft); border-radius: 8px; margin-bottom: 14px;
+    overflow: hidden; border: 1px solid var(--ink-line); opacity: 0; transform: translateY(8px);
+    animation: rise 0.4s ease forwards;
+  }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+
+  .clause-tab { width: 6px; flex-shrink: 0; }
+  .clause-tab.alto { background: var(--riesgo-alto); }
+  .clause-tab.medio { background: var(--riesgo-medio); }
+  .clause-tab.bajo { background: var(--riesgo-bajo); }
+
+  .clause-body { padding: 18px 20px; flex: 1; }
+  .clause-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .clause-title { font-weight: 600; font-size: 14.5px; line-height: 1.4; }
+  .risk-pill {
+    font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 3px 9px; border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+  }
+  .risk-pill.alto { background: rgba(226,84,62,0.15); color: var(--riesgo-alto); }
+  .risk-pill.medio { background: rgba(224,168,69,0.15); color: var(--riesgo-medio); }
+  .risk-pill.bajo { background: rgba(111,162,135,0.15); color: var(--riesgo-bajo); }
+  .clause-category { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-lo); margin-bottom: 10px; }
+  .clause-explain { font-size: 13.5px; line-height: 1.6; color: var(--text-hi); margin-bottom: 12px; }
+  .clause-quote {
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.6; background: var(--paper);
+    color: var(--ink); padding: 10px 14px; border-radius: 4px;
+  }
+  .clause-quote::before { content: '"'; }
+  .clause-quote::after { content: '"'; }
+
+  .empty-filter { text-align: center; padding: 30px; color: var(--text-lo); font-size: 13px; display: none; }
+
+  /* Historial view */
+  .historial-empty { text-align: center; padding: 60px 20px; color: var(--text-lo); }
+  .historial-empty p { font-size: 14px; margin-top: 8px; }
+
+  .compare-chart { background: var(--ink-soft); border: 1px solid var(--ink-line); border-radius: 10px; padding: 24px; margin-bottom: 28px; }
+  .compare-chart h3 { font-family: var(--font-display); font-size: 16px; margin-bottom: 20px; font-weight: 600; }
+  .chart-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .chart-label {
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text-lo);
+    width: 160px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chart-bar-track { flex: 1; background: var(--ink); border-radius: 4px; height: 22px; overflow: hidden; }
+  .chart-bar { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .chart-score { font-family: var(--font-mono); font-size: 11px; font-weight: 600; width: 30px; text-align: right; flex-shrink: 0; }
+
+  .history-list { display: flex; flex-direction: column; gap: 10px; }
+  .history-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    background: var(--ink-soft); border: 1px solid var(--ink-line); border-radius: 8px;
+    padding: 14px 18px; cursor: pointer; transition: border-color 0.15s ease;
+  }
+  .history-item:hover { border-color: var(--amber); }
+  .history-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .history-info span { font-family: var(--font-mono); font-size: 11px; color: var(--text-lo); }
+  .history-right { display: flex; align-items: center; gap: 14px; }
+  .history-score {
+    font-family: var(--font-display); font-size: 20px; font-weight: 700;
+    width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .history-delete { background: transparent; border: none; color: var(--text-lo); cursor: pointer; font-size: 16px; padding: 4px 8px; }
+  .history-delete:hover { color: var(--riesgo-alto); }
+
+  footer { text-align: center; color: var(--text-lo); font-size: 12px; margin-top: 50px; }
+
+  #fileInputJson, #fileInputDoc, #fileInputRef { display: none; }
+
+  /* ---------- Sección Empresas ---------- */
+  .disclaimer-banner {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: rgba(139,127,199,0.08); border: 1px solid var(--plum);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 28px;
+  }
+  .disclaimer-banner .ico {
+    font-family: var(--font-display); font-style: italic; font-weight: 600; font-size: 15px;
+    color: var(--plum); width: 24px; height: 24px; border: 1.5px solid var(--plum); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+  .disclaimer-banner p { font-size: 13px; line-height: 1.6; color: var(--text-hi); }
+  .disclaimer-banner strong { color: var(--plum); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-field label {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-lo); display: block; margin-bottom: 8px;
+  }
+  .form-field input, .form-field select {
+    width: 100%; background: var(--ink); border: 1px solid var(--ink-line);
+    border-radius: 8px; color: var(--text-hi); font-family: var(--font-body);
+    font-size: 14px; padding: 11px 14px;
+  }
+  .form-field input:focus, .form-field select:focus { outline: none; border-color: var(--amber); }
+  .form-field.full { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .ref-doc-optional {
+    border-top: 1px dashed var(--ink-line); margin-top: 20px; padding-top: 20px;
+  }
+  .ref-doc-optional .opt-label {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-lo); margin-bottom: 10px; display: block;
+  }
+
+  .doc-preview-card {
+    background: var(--paper); color: var(--ink); border-radius: 12px; padding: 40px;
+    font-family: var(--font-display); line-height: 1.8; font-size: 14.5px;
+    white-space: pre-wrap; margin-bottom: 20px; max-height: 600px; overflow-y: auto;
+  }
+
+  .company-history-list { display: flex; flex-direction: column; gap: 10px; }
+
+  /* ---------- Planes / Pricing ---------- */
+  .pricing-section { margin: 40px 0 44px; }
+  .pricing-eyebrow {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--plum); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .pricing-eyebrow::before { content: ''; width: 16px; height: 1px; background: var(--plum); }
+  .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .pricing-grid { grid-template-columns: 1fr; } }
+
+  .price-card {
+    background: var(--ink-soft); border: 1px solid var(--ink-line); border-radius: 16px;
+    padding: 26px 22px; position: relative; transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .price-card:hover { border-color: var(--amber); transform: translateY(-2px); }
+  .price-card.featured { border-color: var(--amber); background: linear-gradient(180deg, rgba(227,169,74,0.08), var(--ink-soft) 40%); }
+  .price-card .badge {
+    position: absolute; top: -11px; right: 20px; background: var(--amber); color: var(--ink);
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 4px 10px; border-radius: 20px; text-transform: uppercase;
+  }
+  .price-card h4 { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .price-card .price { font-family: var(--font-display); font-size: 28px; font-weight: 600; margin-bottom: 4px; }
+  .price-card .price span { font-family: var(--font-body); font-size: 12px; color: var(--text-lo); font-weight: 400; }
+  .price-card .desc { font-size: 12.5px; color: var(--text-lo); margin-bottom: 18px; line-height: 1.5; }
+  .price-card ul { list-style: none; }
+  .price-card li {
+    font-size: 12.5px; color: var(--text-hi); padding: 6px 0 6px 20px; position: relative; line-height: 1.4;
+  }
+  .price-card li::before { content: '✓'; position: absolute; left: 0; color: var(--riesgo-bajo); font-weight: 700; }
+
+  /* ---------- Barra de estadísticas ---------- */
+  .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 32px; }
+  @media (max-width: 640px) { .stats-bar { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card {
+    background: var(--ink-soft); border: 1px solid var(--ink-line); border-radius: 12px;
+    padding: 18px 16px;
+  }
+  .stat-card .stat-num {
+    font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--amber);
+    font-style: italic; line-height: 1;
+  }
+  .stat-card .stat-label {
+    font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-lo); margin-top: 8px;
+  }
+
+  @media print {
+    .topbar, .input-panel, .filters, .btn-row, .welcome, .hero, .stepper { display: none !important; }
+    body { background: #fff; color: #111; padding: 0; }
+    .wrap { max-width: 100%; }
+    .clause, .compare-chart, .history-item { break-inside: avoid; border: 1px solid #ccc; }
+    .clause-quote { background: #f2f2f2; color: #111; }
+    .seal-bg, #seal-fg { stroke: #333; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo-mark">
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+            <!-- cuerpo -->
+            <circle cx="15" cy="30" r="8" fill="#E3A94A"/>
+            <!-- cabeza -->
+            <circle cx="18" cy="17" r="10" fill="#E3A94A"/>
+            <!-- cresta -->
+            <path d="M12 8 Q10 3 13 1" stroke="#E3A94A" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M17 6 Q16 2 19 1" stroke="#E3A94A" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M21 7 Q21 3 24 2" stroke="#E3A94A" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- pico -->
+            <path d="M26 14c5 0 7 3 4 6-2 2-5 0-5-3z" fill="#C98A2C"/>
+            <!-- ala -->
+            <path d="M9 28c-1 3 0 6 3 8" stroke="#C98A2C" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <!-- monoculo -->
+            <circle cx="21" cy="14" r="4.2" stroke="#F5F1E7" stroke-width="1.6" fill="none"/>
+            <circle cx="21" cy="14" r="1.3" fill="#1B2130"/>
+            <path d="M24.5 17c1.5 1.5 2 4 1 6.5" stroke="#F5F1E7" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+          </svg>
+        </span>
+        <h1>Junior<span class="lore">Lore</span></h1>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-view="analyze" onclick="switchView('analyze')">Analizar</button>
+        <button class="nav-tab" data-view="historial" onclick="switchView('historial')">Historial</button>
+        <button class="nav-tab" data-view="empresas" onclick="switchView('empresas')">Empresas</button>
+        <button class="nav-tab" data-view="email" onclick="switchView('email')">Email</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- VISTA ANALIZAR -->
+    <div class="view active" id="view-analyze">
+      <div class="hero">
+        <div class="hero-eyebrow">Antes de firmar, entendé qué firmás</div>
+        <h2>Detectá cláusulas riesgosas en segundos, no en 20 páginas.</h2>
+        <p>Subí un PDF o pegá el texto de tu contrato — JuniorLore arma el análisis automáticamente y te dice qué cláusulas conviene revisar dos veces.</p>
+      </div>
+
+      <div class="pricing-section">
+        <div class="pricing-eyebrow">Planes</div>
+        <div class="pricing-grid">
+          <div class="price-card">
+            <h4>Personal</h4>
+            <div class="price">Gratis</div>
+            <div class="desc">Para revisar contratos y T&C antes de firmar.</div>
+            <ul>
+              <li>Análisis ilimitados</li>
+              <li>Historial personal</li>
+              <li>Reportes descargables</li>
+            </ul>
+          </div>
+          <div class="price-card featured">
+            <div class="badge">Más elegido</div>
+            <h4>Business</h4>
+            <div class="price">USD 29<span>/mes</span></div>
+            <div class="desc">Para estudios y equipos legales que revisan contratos todo el tiempo.</div>
+            <ul>
+              <li>Todo lo de Personal</li>
+              <li>Generador de contratos para empresas</li>
+              <li>Comparador multi-documento</li>
+              <li>Soporte prioritario</li>
+            </ul>
+          </div>
+          <div class="price-card">
+            <h4>Enterprise</h4>
+            <div class="price">A medida</div>
+            <div class="desc">Integración vía API para plataformas y marketplaces.</div>
+            <ul>
+              <li>Todo lo de Business</li>
+              <li>API dedicada</li>
+              <li>Sello de transparencia embebible</li>
+              <li>SLA y onboarding dedicado</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <div class="step-pill active" id="pill-1"><span class="n">1</span> Documento</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="pill-2"><span class="n">2</span> Analizar en Claude</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="pill-3"><span class="n">3</span> Resultado</div>
+      </div>
+
+      <!-- PASO 1: documento -->
+      <div class="step-view active" id="step-1">
+        <div class="input-panel">
+          <div class="doc-name-row">
+            <label>Rubro del documento</label>
+            <select id="docRubro">
+              <option value="software">Software / Apps / T&C</option>
+              <option value="alquiler">Alquiler / Inmobiliario</option>
+              <option value="laboral">Laboral</option>
+              <option value="seguros">Seguros</option>
+              <option value="financiero">Financiero / Préstamos</option>
+              <option value="salud">Salud / Consentimientos médicos</option>
+            </select>
+          </div>
+
+          <div class="doc-name-row">
+            <label>Nombre del documento</label>
+            <input type="text" id="docName" placeholder="Ej: Contrato de alquiler - depto Palermo">
+          </div>
+
+          <div class="doc-input-tabs">
+            <button class="doc-input-tab active" data-mode="pdf" onclick="setDocMode('pdf')">Subir PDF</button>
+            <button class="doc-input-tab" data-mode="text" onclick="setDocMode('text')">Pegar texto</button>
+          </div>
+
+          <div id="docModePdf">
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInputDoc').click()">
+              <div class="icon">📄</div>
+              <p>Arrastrá tu PDF acá o hacé clic para elegirlo</p>
+              <div class="file-ok" id="fileOk"></div>
+            </div>
+            <input type="file" id="fileInputDoc" accept="application/pdf" onchange="handlePdfFile(event)">
+            <div class="extract-status" id="extractStatus"></div>
+          </div>
+
+          <div id="docModeText" style="display:none;">
+            <textarea id="docTextInput" placeholder="Pegá acá el texto completo del contrato o T&C..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" id="genPromptBtn" onclick="generatePrompt()" disabled>Generar prompt de análisis →</button>
+          </div>
+          <div class="error-msg" id="docErrorMsg">No pudimos leer el archivo. Probá con otro PDF o pegá el texto directamente.</div>
+        </div>
+
+        <div class="welcome">
+          <div class="welcome-step"><div class="num">01</div><p>Subí un PDF o pegá el texto — JuniorLore lo lee y arma el prompt combinándolo con los criterios de riesgo.</p></div>
+          <div class="welcome-step"><div class="num">02</div><p>Copiás ese prompt ya armado y lo pegás en Claude.ai (gratis).</p></div>
+          <div class="welcome-step"><div class="num">03</div><p>Traés el resultado de vuelta y el dashboard se arma solo.</p></div>
+        </div>
+      </div>
+
+      <!-- PASO 2: prompt listo -->
+      <div class="step-view" id="step-2">
+        <div class="input-panel">
+          <div class="prompt-ready-box" style="display:block;">
+            <div class="head"><div class="dot"></div><span>PROMPT LISTO — {{docNameDisplay}}</span></div>
+            <p>Extrajimos el texto y lo combinamos con los 10 criterios de riesgo. Copiá el prompt completo y pegalo en una conversación nueva de Claude.ai.</p>
+            <div class="prompt-preview" id="promptPreview"></div>
+            <div class="btn-row">
+              <button class="btn" onclick="copyPrompt()">📋 Copiar prompt completo</button>
+              <button class="btn-outline-amber" onclick="openClaude()">Abrir Claude.ai ↗</button>
+              <button class="btn-ghost" onclick="goToStep(1)">← Volver</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goToStep(3)">Ya tengo el resultado, continuar →</button>
+        </div>
+      </div>
+
+      <!-- PASO 3: pegar resultado -->
+      <div class="step-view" id="step-3">
+        <div class="input-panel">
+          <div class="input-label">
+            <span>Pegá acá el resultado (JSON) que te devolvió Claude</span>
+            <span class="upload-link" onclick="document.getElementById('fileInputJson').click()">o subir archivo</span>
+          </div>
+          <input type="file" id="fileInputJson" accept=".json,.txt" onchange="handleJsonFile(event)">
+          <textarea id="jsonInput" placeholder='{ "resumen_general": "...", "score": 78, "clausulas": [...] }'></textarea>
+          <div class="btn-row">
+            <button class="btn" onclick="render()">Analizar</button>
+            <button class="btn-ghost" onclick="goToStep(2)">← Volver</button>
+            <button class="btn-ghost" onclick="resetAll()">Empezar de nuevo</button>
+          </div>
+          <div class="error-msg" id="errorMsg">El texto pegado no es un JSON válido. Revisá que copiaste la respuesta completa.</div>
+        </div>
+      </div>
+
+      <div id="results">
+        <div class="score-block">
+          <div class="seal">
+            <svg width="110" height="110" viewBox="0 0 110 110">
+              <circle class="seal-bg" cx="55" cy="55" r="48" fill="none" stroke-width="7"/>
+              <circle id="seal-fg" cx="55" cy="55" r="48" fill="none" stroke="#E0A845" stroke-width="7" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6"/>
+            </svg>
+            <div class="seal-value">
+              <div class="seal-num" id="scoreNum">—</div>
+              <div class="seal-label">SCORE</div>
+            </div>
+          </div>
+          <div class="score-text">
+            <span class="eyebrow">Resumen general</span>
+            <p id="resumenText"></p>
+          </div>
+        </div>
+
+        <div class="verify-stamp">
+          <div class="verify-left">
+            <div class="verify-icon"></div>
+            <div class="verify-text">Analizado el <span id="verifyDate"></span> · hash <span class="hash" id="verifyHash" onclick="copyHash()" title="Clic para copiar"></span></div>
+          </div>
+          <button class="btn-ghost" onclick="window.print()">↓ Descargar reporte</button>
+        </div>
+
+        <div class="filters">
+          <div class="filter-tabs" id="filterTabs"></div>
+          <button class="btn-ghost" onclick="resetAll()">Analizar otro documento</button>
+        </div>
+
+        <div id="clauseList"></div>
+        <div class="empty-filter" id="emptyFilter">No hay cláusulas en esta categoría de riesgo — buena señal.</div>
+      </div>
+    </div>
+
+    <!-- VISTA HISTORIAL -->
+    <div class="view" id="view-historial">
+      <div class="hero" style="padding-bottom: 20px;">
+        <div class="hero-eyebrow">Tus documentos analizados</div>
+        <h2 style="font-size: 26px;">Comparalos entre sí</h2>
+      </div>
+      <div id="statsBar"></div>
+      <div id="historialContent"></div>
+    </div>
+
+    <!-- VISTA EMPRESAS -->
+    <div class="view" id="view-empresas">
+      <div class="hero">
+        <div class="hero-eyebrow">Para empresas</div>
+        <h2>Redactá contratos justos, sin cláusulas abusivas.</h2>
+        <p>Contanos qué contrato necesitás y (opcionalmente) subí uno de referencia. JuniorLore arma un borrador evitando los 10 patrones de riesgo que detectamos del lado del consumidor.</p>
+      </div>
+
+      <div class="disclaimer-banner">
+        <div class="ico">!</div>
+        <p><strong>Esto es un borrador generado por IA, no asesoramiento legal.</strong> Antes de usar o firmar cualquier contrato, hacelo revisar por un abogado o escribano matriculado. JuniorLore te ayuda a partir de un buen punto de partida, no reemplaza esa revisión.</p>
+      </div>
+
+      <div class="stepper">
+        <div class="step-pill active" id="epill-1"><span class="n">1</span> Datos</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="epill-2"><span class="n">2</span> Generar en Claude</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="epill-3"><span class="n">3</span> Documento</div>
+      </div>
+
+      <!-- Paso 1: datos del contrato -->
+      <div class="step-view active" id="estep-1">
+        <div class="input-panel">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Tipo de contrato</label>
+              <select id="contractType">
+                <option value="Alquiler de vivienda">Alquiler de vivienda</option>
+                <option value="Prestación de servicios">Prestación de servicios</option>
+                <option value="Contrato laboral">Contrato laboral</option>
+                <option value="Términos y condiciones de app/web">Términos y condiciones de app/web</option>
+                <option value="Otro">Otro (especificar en puntos clave)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Nombre de tu empresa</label>
+              <input type="text" id="companyName" placeholder="Ej: Acme S.A.">
+            </div>
+            <div class="form-field">
+              <label>Contraparte (rol)</label>
+              <input type="text" id="counterpartRole" placeholder="Ej: Inquilino, Cliente, Empleado, Usuario">
+            </div>
+            <div class="form-field">
+              <label>Jurisdicción</label>
+              <input type="text" id="jurisdiction" placeholder="Ej: Ciudad de Buenos Aires, Argentina" value="Argentina">
+            </div>
+            <div class="form-field full">
+              <label>Puntos clave que querés incluir</label>
+              <input type="text" id="keyPoints" placeholder="Ej: pago mensual, plazo de 12 meses, cláusula de confidencialidad">
+            </div>
+          </div>
+
+          <div class="ref-doc-optional">
+            <span class="opt-label">Opcional: subí un contrato de referencia (para mantener tu estilo/formato)</span>
+            <div class="doc-input-tabs">
+              <button class="doc-input-tab active" data-mode="pdf" onclick="setRefMode('pdf')">Subir PDF</button>
+              <button class="doc-input-tab" data-mode="text" onclick="setRefMode('text')">Pegar texto</button>
+              <button class="doc-input-tab" data-mode="none" onclick="setRefMode('none')">Sin referencia</button>
+            </div>
+            <div id="refModePdf">
+              <div class="drop-zone" id="refDropZone" onclick="document.getElementById('fileInputRef').click()">
+                <div class="icon">📎</div>
+                <p>Arrastrá un PDF de referencia o hacé clic para elegirlo</p>
+                <div class="file-ok" id="refFileOk"></div>
+              </div>
+              <input type="file" id="fileInputRef" accept="application/pdf" onchange="handleRefPdfFile(event)">
+              <div class="extract-status" id="refExtractStatus"></div>
+            </div>
+            <div id="refModeText" style="display:none;">
+              <textarea id="refTextInput" placeholder="Pegá acá el texto del contrato de referencia..."></textarea>
+            </div>
+            <div id="refModeNone" style="display:none;">
+              <p style="color:var(--text-lo); font-size:13px; padding:10px 0;">Se generará el borrador solo con los datos del formulario, sin documento de referencia.</p>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" onclick="generateCompanyPrompt()">Generar prompt de redacción →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paso 2: prompt listo -->
+      <div class="step-view" id="estep-2">
+        <div class="input-panel">
+          <div class="prompt-ready-box" style="display:block;">
+            <div class="head"><div class="dot"></div><span>PROMPT DE REDACCIÓN LISTO</span></div>
+            <p>Copiá el prompt y pegalo en una conversación nueva de Claude.ai. Te va a devolver el texto completo del contrato en borrador.</p>
+            <div class="prompt-preview" id="companyPromptPreview"></div>
+            <div class="btn-row">
+              <button class="btn" onclick="copyCompanyPrompt()">📋 Copiar prompt completo</button>
+              <button class="btn-outline-amber" onclick="openClaude()">Abrir Claude.ai ↗</button>
+              <button class="btn-ghost" onclick="goToCompanyStep(1)">← Volver</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goToCompanyStep(3)">Ya tengo el borrador, continuar →</button>
+        </div>
+      </div>
+
+      <!-- Paso 3: pegar y ver el documento -->
+      <div class="step-view" id="estep-3">
+        <div class="input-panel">
+          <div class="input-label"><span>Pegá acá el borrador de contrato que te devolvió Claude</span></div>
+          <textarea id="companyResultInput" placeholder="Pegá acá el texto completo del contrato generado..."></textarea>
+          <div class="btn-row">
+            <button class="btn" onclick="renderCompanyDoc()">Ver documento</button>
+            <button class="btn-ghost" onclick="goToCompanyStep(2)">← Volver</button>
+            <button class="btn-ghost" onclick="resetCompanyAll()">Empezar de nuevo</button>
+          </div>
+        </div>
+
+        <div id="companyResults" style="display:none;">
+          <div class="disclaimer-banner">
+            <div class="ico">!</div>
+            <p><strong>Recordá:</strong> este es un borrador generado por IA. Hacelo revisar por un profesional antes de usarlo.</p>
+          </div>
+          <div class="doc-preview-card" id="companyDocText"></div>
+          <div class="btn-row">
+            <button class="btn-ghost" onclick="window.print()">↓ Descargar / Imprimir</button>
+            <button class="btn-ghost" onclick="resetCompanyAll()">Generar otro contrato</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA EMAIL -->
+    <div class="view" id="view-email">
+      <div class="hero">
+        <div class="hero-eyebrow">Asistente de email</div>
+        <h2>Redactá o respondé mails en segundos.</h2>
+        <p>Contanos qué necesitás — responder algo que te llegó, escribir uno nuevo, o hacer un seguimiento — y armamos el prompt listo para Claude.ai.</p>
+      </div>
+
+      <div class="stepper">
+        <div class="step-pill active" id="mailpill-1"><span class="n">1</span> Datos</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="mailpill-2"><span class="n">2</span> Generar en Claude</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="mailpill-3"><span class="n">3</span> Resultado</div>
+      </div>
+
+      <!-- Paso 1: datos del email -->
+      <div class="step-view active" id="mailstep-1">
+        <div class="input-panel">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Tipo de mensaje</label>
+              <select id="mailType" onchange="toggleMailOriginal()">
+                <option value="nuevo">Email nuevo</option>
+                <option value="respuesta">Respuesta a un email recibido</option>
+                <option value="seguimiento">Seguimiento / recordatorio</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Tono</label>
+              <select id="mailTone">
+                <option value="formal">Formal</option>
+                <option value="amigable">Amigable</option>
+                <option value="directo">Directo / breve</option>
+                <option value="persuasivo">Persuasivo</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Destinatario (email, opcional)</label>
+              <input type="text" id="mailTo" placeholder="Ej: contacto@empresa.com">
+            </div>
+            <div class="form-field">
+              <label>Tu nombre (para la firma)</label>
+              <input type="text" id="mailSignature" placeholder="Ej: Santino Araujo">
+            </div>
+            <div class="form-field full">
+              <label>Tema / qué querés decir</label>
+              <input type="text" id="mailTopic" placeholder="Ej: pedir una prórroga de 1 semana para entregar el proyecto">
+            </div>
+          </div>
+
+          <div class="ref-doc-optional" id="mailOriginalWrap" style="display:none;">
+            <span class="opt-label">Pegá el email original que estás respondiendo</span>
+            <textarea id="mailOriginalText" placeholder="Pegá acá el texto completo del email que recibiste..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" onclick="generateMailPrompt()">Generar prompt de email →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paso 2: prompt listo -->
+      <div class="step-view" id="mailstep-2">
+        <div class="input-panel">
+          <div class="prompt-ready-box" style="display:block;">
+            <div class="head"><div class="dot"></div><span>PROMPT DE EMAIL LISTO</span></div>
+            <p>Copiá el prompt y pegalo en una conversación nueva de Claude.ai. Te va a devolver el asunto y el cuerpo del mail en formato JSON.</p>
+            <div class="prompt-preview" id="mailPromptPreview"></div>
+            <div class="btn-row">
+              <button class="btn" onclick="copyMailPrompt()">📋 Copiar prompt completo</button>
+              <button class="btn-outline-amber" onclick="openClaude()">Abrir Claude.ai ↗</button>
+              <button class="btn-ghost" onclick="goToMailStep(1)">← Volver</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goToMailStep(3)">Ya tengo el resultado, continuar →</button>
+        </div>
+      </div>
+
+      <!-- Paso 3: pegar y ver el email -->
+      <div class="step-view" id="mailstep-3">
+        <div class="input-panel">
+          <div class="input-label"><span>Pegá acá el JSON que te devolvió Claude</span></div>
+          <textarea id="mailResultInput" placeholder='{ "asunto": "...", "cuerpo": "..." }'></textarea>
+          <div class="btn-row">
+            <button class="btn" onclick="renderMailResult()">Ver email</button>
+            <button class="btn-ghost" onclick="goToMailStep(2)">← Volver</button>
+            <button class="btn-ghost" onclick="resetMailAll()">Empezar de nuevo</button>
+          </div>
+          <div class="error-msg" id="mailErrorMsg">El texto pegado no es un JSON válido. Revisá que copiaste la respuesta completa.</div>
+        </div>
+
+        <div id="mailResults" style="display:none;">
+          <div class="doc-preview-card" id="mailPreviewCard" style="font-family: var(--font-body); white-space: normal;">
+            <div style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a4a; margin-bottom: 6px;">Asunto</div>
+            <div id="mailAsuntoText" style="font-weight: 600; font-size: 16px; margin-bottom: 18px;"></div>
+            <div style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a4a; margin-bottom: 6px;">Cuerpo</div>
+            <div id="mailCuerpoText" style="white-space: pre-wrap; line-height: 1.7;"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" onclick="openMailto()">✉ Responder por mail</button>
+            <button class="btn-ghost" onclick="copyMailResult()">Copiar texto</button>
+            <button class="btn-ghost" onclick="resetMailAll()">Redactar otro email</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>JuniorLore · CoderCup AI 2026</footer>
+
+<script>
+/* ---------- Automatización n8n ---------- */
+/* Pegá acá la URL de tu webhook de n8n después de activar el workflow (ver n8n-workflow-juniorlore.json). Dejalo vacío para desactivar el envío. */
+const N8N_WEBHOOK_URL = '';
+
+async function sendToN8n(payload) {
+  if (!N8N_WEBHOOK_URL) return;
+  try {
+    await fetch(N8N_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {
+    console.warn('No se pudo enviar a n8n (revisá la URL del webhook o CORS):', err);
+  }
+}
+
+/* ---------- Categorías de riesgo por rubro ---------- */
+const RUBRO_CATEGORIES = {
+  software: {
+    label: 'Software / Apps / T&C',
+    categorias: [
+      'Renovación automática silenciosa',
+      'Cesión de datos a terceros',
+      'Cambios unilaterales de términos',
+      'Renuncia a derechos de reclamo / arbitraje forzado',
+      'Penalidades desproporcionadas',
+      'Limitación de responsabilidad excesiva',
+      'Dificultad para cancelar/dar de baja',
+      'Uso de datos para entrenar IA / fines no declarados',
+      'Licencia amplia sobre contenido del usuario',
+      'Vigencia de cláusulas post-cancelación'
+    ]
+  },
+  alquiler: {
+    label: 'Alquiler / Inmobiliario',
+    categorias: [
+      'Depósito de garantía excesivo o no reembolsable',
+      'Responsabilidad por reparaciones ambigua o injusta',
+      'Penalidad por rescisión anticipada desproporcionada',
+      'Aumento de alquiler sin índice claro o a discreción del dueño',
+      'Notificaciones consideradas válidas sin confirmación real de lectura',
+      'Renovación automática silenciosa',
+      'Cláusulas de desalojo sin plazos mínimos legales',
+      'Limitación de responsabilidad excesiva del propietario',
+      'Restricciones desproporcionadas de uso de la vivienda',
+      'Renuncia a derechos de reclamo del inquilino'
+    ]
+  },
+  laboral: {
+    label: 'Laboral',
+    categorias: [
+      'Cláusula de no competencia excesiva en tiempo/alcance',
+      'Renuncia a compensación por horas extra',
+      'Período de prueba extendido irrazonablemente',
+      'Cesión amplia de propiedad intelectual del empleado',
+      'Cambios unilaterales de funciones o salario',
+      'Confidencialidad post-empleo sin límite temporal',
+      'Exclusividad total sin compensación adicional',
+      'Renuncia a reclamos laborales futuros',
+      'Causales de despido definidas de forma ambigua',
+      'Vigencia de obligaciones después de la renuncia'
+    ]
+  },
+  seguros: {
+    label: 'Seguros',
+    categorias: [
+      'Exclusiones de cobertura poco claras o escondidas',
+      'Período de carencia excesivo',
+      'Aumento unilateral de primas sin justificación',
+      'Requisitos de reclamo desproporcionados',
+      'Cancelación unilateral de la póliza por la aseguradora',
+      'Límites de cobertura no informados claramente',
+      'Renovación automática con cambio de condiciones',
+      'Exclusión amplia por condiciones preexistentes',
+      'Arbitraje forzado para disputas',
+      'Deducibles no informados con claridad'
+    ]
+  },
+  financiero: {
+    label: 'Financiero / Préstamos',
+    categorias: [
+      'Tasa de interés variable sin techo máximo',
+      'Comisiones ocultas o no informadas previamente',
+      'Penalidad excesiva por pago anticipado',
+      'Cesión de la deuda a terceros sin aviso',
+      'Cambios unilaterales de condiciones del préstamo',
+      'Capitalización de intereses (anatocismo) poco clara',
+      'Garantías desproporcionadas exigidas al deudor',
+      'Cláusula de aceleración de deuda muy amplia',
+      'Renuncia a impugnar cargos',
+      'Reporte a centrales de riesgo sin aviso previo'
+    ]
+  },
+  salud: {
+    label: 'Salud / Consentimientos médicos',
+    categorias: [
+      'Consentimiento demasiado amplio para uso de datos médicos',
+      'Exclusión de responsabilidad por mala praxis',
+      'Falta de información clara sobre riesgos del procedimiento',
+      'Costos ocultos no informados previamente',
+      'Uso de datos para investigación sin consentimiento específico',
+      'Compartir historia clínica con terceros sin justificación',
+      'Cláusula de arbitraje forzado para disputas médicas',
+      'Retención de datos post-tratamiento sin límite claro',
+      'Limitación de responsabilidad por errores de diagnóstico',
+      'Renuncia a segunda opinión informada'
+    ]
+  }
+};
+
+/* ---------- Criterios de riesgo + template del prompt (v5: categorías dinámicas por rubro) ---------- */
+const PROMPT_TEMPLATE = `[SISTEMA]
+Eres un asistente legal que ayuda a personas comunes (sin formación jurídica) a entender contratos y términos y condiciones antes de aceptarlos. Respondés siempre en español, en lenguaje simple, sin jerga legal innecesaria.
+
+Analizá el siguiente documento y detectá cláusulas riesgosas según estas 10 categorías:
+
+{{CATEGORIAS}}
+
+REGLAS IMPORTANTES DE CALIBRACIÓN:
+- No todo lo que aparece en un contrato es "riesgo alto". Cosas estándar de la industria son riesgo BAJO.
+- Reservá "riesgo alto" para cláusulas que le den a la otra parte poder desproporcionado o vayan claramente en contra del usuario sin justificación razonable.
+- Si el documento es de una empresa seria y transparente, es normal que la mayoría de las cláusulas sean riesgo bajo o medio.
+- Explicá cada cláusula en lenguaje simple.
+
+EJEMPLOS DE ANÁLISIS YA RESUELTOS (para que entiendas el criterio esperado):
+
+Ejemplo 1 — texto: "La empresa podrá modificar estas Condiciones de uso sin avisarte en cualquier momento. Si continuás usando la app después del cambio, se entiende que lo aceptaste."
+Análisis correcto:
+{
+  "clausula": "Cambios en los términos sin notificación previa",
+  "categoria": "Cambios unilaterales de términos",
+  "riesgo": "alto",
+  "explicacion": "No te avisan cuando cambian las reglas, así que la única forma de enterarte es releer el contrato vos mismo. Podrías estar aceptando condiciones nuevas sin saberlo.",
+  "cita_textual": "modificar estas Condiciones de uso sin avisarte en cualquier momento"
+}
+→ Es "alto" porque no hay ningún mecanismo de aviso, ni siquiera por email.
+
+Ejemplo 2 — texto: "Podemos actualizar esta política ocasionalmente. Cuando hagamos cambios importantes, te lo notificaremos mediante un aviso destacado en el servicio o por email."
+Análisis correcto:
+{
+  "clausula": "Cambios en la política con aviso previo",
+  "categoria": "Cambios unilaterales de términos",
+  "riesgo": "bajo",
+  "explicacion": "Es normal que las políticas cambien con el tiempo, y acá al menos se comprometen a avisarte los cambios relevantes por un canal directo (email o aviso destacado).",
+  "cita_textual": "te lo notificaremos mediante un aviso destacado... o por email"
+}
+→ Es "bajo" (no "alto" como el ejemplo 1) porque SÍ hay un compromiso concreto de notificación, aunque el criterio de qué es "importante" lo defina la empresa.
+
+Notá la diferencia: la misma categoría (cambios unilaterales) puede ser riesgo alto o bajo según si hay o no un mecanismo real de aviso al usuario. Aplicá este mismo nivel de atención al detalle en el resto de las categorías.
+
+CÓMO TRABAJAR (razonamiento interno, no lo incluyas en la respuesta):
+Antes de responder, revisá mentalmente el documento sección por sección, comparando cada párrafo contra las 10 categorías. Para cada posible cláusula riesgosa que identifiques, preguntate: ¿hay algo que mitigue o justifique esto (aviso previo, ley aplicable, práctica estándar), o es realmente desproporcionado? Armá un borrador interno del JSON con lo que encontraste.
+
+AUTO-REVISIÓN (curación, antes de dar la respuesta final):
+Con el borrador ya armado, revisalo una segunda vez con ojo crítico, como si fueras un editor exigente revisando el trabajo de otra persona:
+- ¿Marcaste "alto" alguna cláusula que en realidad es práctica estándar de la industria? Si es así, bajala a "medio" o "bajo".
+- ¿El score general es coherente con la cantidad y severidad de las cláusulas listadas? Un documento con 5 cláusulas de riesgo alto no debería tener score arriba de 50.
+- ¿Hay categorías repetidas que en realidad describen la misma cláusula? Si es así, unificalas en una sola entrada.
+- ¿Las explicaciones están en lenguaje simple, sin jerga legal innecesaria?
+Solo después de esta auto-revisión, armá el JSON final corregido. No muestres el borrador ni la revisión en la respuesta — el usuario solo debe ver el JSON final ya curado.
+
+Respondé SOLAMENTE con un JSON válido, sin texto antes ni después, con esta estructura exacta:
+
+{
+  "resumen_general": "1-2 frases sobre el nivel de riesgo general del documento",
+  "score": 0-100,
+  "clausulas": [
+    {
+      "clausula": "resumen breve de la cláusula encontrada",
+      "categoria": "una de las 10 categorías de arriba",
+      "riesgo": "bajo | medio | alto",
+      "explicacion": "por qué es riesgosa o no, en lenguaje simple",
+      "cita_textual": "fragmento corto del texto original que lo respalda (máx 20 palabras)"
+    }
+  ]
+}
+
+[USUARIO]
+Analizá el siguiente documento y aplicá todo lo indicado arriba:
+
+`;
+
+let extractedDocText = '';
+let currentClauses = [];
+let currentFilter = 'todos';
+const STORAGE_KEY = 'lupa_historial';
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+/* ---------- Navegación ---------- */
+function switchView(view) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.getElementById('view-analyze').classList.toggle('active', view === 'analyze');
+  document.getElementById('view-historial').classList.toggle('active', view === 'historial');
+  document.getElementById('view-empresas').classList.toggle('active', view === 'empresas');
+  document.getElementById('view-email').classList.toggle('active', view === 'email');
+  if (view === 'historial') renderHistorial();
+}
+
+function goToStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('step-' + i).classList.toggle('active', i === n);
+    const pill = document.getElementById('pill-' + i);
+    pill.classList.toggle('active', i === n);
+    pill.classList.toggle('done', i < n);
+  });
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('results').classList.remove('show');
+}
+
+function setDocMode(mode) {
+  document.querySelectorAll('.doc-input-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  document.getElementById('docModePdf').style.display = mode === 'pdf' ? 'block' : 'none';
+  document.getElementById('docModeText').style.display = mode === 'text' ? 'block' : 'none';
+  checkGenButton();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('docTextInput').addEventListener('input', checkGenButton);
+});
+
+function checkGenButton() {
+  const mode = document.querySelector('.doc-input-tab.active').dataset.mode;
+  const btn = document.getElementById('genPromptBtn');
+  if (mode === 'pdf') {
+    btn.disabled = !extractedDocText;
+  } else {
+    btn.disabled = document.getElementById('docTextInput').value.trim().length < 20;
+  }
+}
+
+/* ---------- Extracción de PDF ---------- */
+const dropZone = document.getElementById('dropZone');
+['dragover','dragleave','drop'].forEach(evt => {
+  dropZone.addEventListener(evt, (e) => {
+    e.preventDefault();
+    dropZone.classList.toggle('dragover', evt === 'dragover');
+    if (evt === 'drop' && e.dataTransfer.files.length) {
+      extractPdf(e.dataTransfer.files[0]);
+    }
+  });
+});
+
+function handlePdfFile(event) {
+  const file = event.target.files[0];
+  if (file) extractPdf(file);
+}
+
+async function extractPdf(file) {
+  const status = document.getElementById('extractStatus');
+  const errorMsg = document.getElementById('docErrorMsg');
+  const fileOk = document.getElementById('fileOk');
+  errorMsg.style.display = 'none';
+  fileOk.textContent = '';
+  status.style.display = 'block';
+  status.textContent = 'Leyendo PDF...';
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let fullText = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      status.textContent = `Leyendo página ${i} de ${pdf.numPages}...`;
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      fullText += content.items.map(it => it.str).join(' ') + '\n\n';
+    }
+    extractedDocText = fullText.trim();
+    status.textContent = `✓ Texto extraído (${extractedDocText.length} caracteres, ${pdf.numPages} páginas)`;
+    fileOk.textContent = '✓ ' + file.name;
+
+    if (!document.getElementById('docName').value.trim()) {
+      document.getElementById('docName').value = file.name.replace('.pdf', '');
+    }
+    checkGenButton();
+  } catch (err) {
+    status.style.display = 'none';
+    errorMsg.style.display = 'block';
+    extractedDocText = '';
+    checkGenButton();
+  }
+}
+
+function handleJsonFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => { document.getElementById('jsonInput').value = e.target.result; render(); };
+  reader.readAsText(file);
+}
+
+/* ---------- Generar prompt ---------- */
+let currentPrompt = '';
+
+function generatePrompt() {
+  const mode = document.querySelector('.doc-input-tab.active').dataset.mode;
+  const docText = mode === 'pdf' ? extractedDocText : document.getElementById('docTextInput').value.trim();
+  if (!docText) return;
+
+  const rubroId = document.getElementById('docRubro').value;
+  const rubro = RUBRO_CATEGORIES[rubroId] || RUBRO_CATEGORIES.software;
+  const categoriasTexto = rubro.categorias.map((c, i) => `${i + 1}. ${c}`).join('\n');
+
+  const promptConCategorias = PROMPT_TEMPLATE.replace('{{CATEGORIAS}}', categoriasTexto);
+  currentPrompt = promptConCategorias + docText;
+  document.getElementById('promptPreview').textContent = currentPrompt;
+
+  const name = document.getElementById('docName').value.trim() || 'tu documento';
+  document.querySelector('#step-2 .head span').textContent = `PROMPT LISTO — ${name.toUpperCase()} (${rubro.label})`;
+
+  goToStep(2);
+}
+
+function copyPrompt() {
+  navigator.clipboard.writeText(currentPrompt);
+  const btn = event.target;
+  const original = btn.textContent;
+  btn.textContent = '✓ Copiado';
+  setTimeout(() => { btn.textContent = original; }, 1500);
+}
+
+function openClaude() {
+  window.open('https://claude.ai/new', '_blank');
+}
+
+/* ---------- Render de resultados ---------- */
+async function simpleHash(str) {
+  const enc = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  const arr = Array.from(new Uint8Array(buf));
+  return arr.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+function getHistorial() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch (e) { return []; }
+}
+function saveToHistorial(entry) {
+  const hist = getHistorial();
+  hist.unshift(entry);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(hist.slice(0, 30)));
+}
+
+async function render() {
+  const raw = document.getElementById('jsonInput').value.trim();
+  const errorMsg = document.getElementById('errorMsg');
+  const results = document.getElementById('results');
+
+  let data;
+  try { data = JSON.parse(raw); }
+  catch (e) {
+    errorMsg.style.display = 'block';
+    results.classList.remove('show');
+    results.style.display = 'none';
+    return;
+  }
+  errorMsg.style.display = 'none';
+
+  const score = Math.max(0, Math.min(100, Number(data.score) || 0));
+  const circumference = 301.6;
+  const offset = circumference - (circumference * score / 100);
+  const fg = document.getElementById('seal-fg');
+  const color = score >= 70 ? '#6FA287' : score >= 45 ? '#E0A845' : '#E2543E';
+
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('resumenText').textContent = data.resumen_general || '';
+
+  currentClauses = data.clausulas || [];
+  currentFilter = 'todos';
+
+  const now = new Date();
+  document.getElementById('verifyDate').textContent = now.toLocaleString('es-AR');
+  const hash = await simpleHash(raw + now.toISOString());
+  document.getElementById('verifyHash').textContent = hash;
+
+  const docName = document.getElementById('docName').value.trim() || 'Documento sin nombre';
+  saveToHistorial({ id: hash, name: docName, date: now.toISOString(), score, resumen: data.resumen_general || '', clausulas: currentClauses });
+
+  const altas = currentClauses.filter(c => (c.riesgo || '').toLowerCase() === 'alto').length;
+  sendToN8n({
+    docName,
+    score,
+    resumen: data.resumen_general || '',
+    date: now.toISOString(),
+    altas,
+    hash
+  });
+
+  buildFilterTabs();
+  renderClauses();
+
+  goToStep(3);
+  document.getElementById('pill-3').classList.add('done');
+  results.style.display = 'block';
+  requestAnimationFrame(() => {
+    results.classList.add('show');
+    fg.style.strokeDashoffset = offset;
+    fg.style.stroke = color;
+  });
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function buildFilterTabs() {
+  const counts = { alto: 0, medio: 0, bajo: 0 };
+  currentClauses.forEach(c => { const r = (c.riesgo || 'bajo').toLowerCase(); if (counts[r] !== undefined) counts[r]++; });
+  document.getElementById('filterTabs').innerHTML = `
+    <button class="filter-tab active" data-filter="todos" onclick="setFilter('todos')">Todos (${currentClauses.length})</button>
+    <button class="filter-tab alto" data-filter="alto" onclick="setFilter('alto')">Alto (${counts.alto})</button>
+    <button class="filter-tab medio" data-filter="medio" onclick="setFilter('medio')">Medio (${counts.medio})</button>
+    <button class="filter-tab bajo" data-filter="bajo" onclick="setFilter('bajo')">Bajo (${counts.bajo})</button>`;
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.toggle('active', t.dataset.filter === filter));
+  renderClauses();
+}
+
+function renderClauses() {
+  const list = document.getElementById('clauseList');
+  const empty = document.getElementById('emptyFilter');
+  list.innerHTML = '';
+  const order = { alto: 0, medio: 1, bajo: 2 };
+  const filtered = currentClauses
+    .filter(c => currentFilter === 'todos' || (c.riesgo || '').toLowerCase() === currentFilter)
+    .sort((a, b) => (order[(a.riesgo||'').toLowerCase()] ?? 3) - (order[(b.riesgo||'').toLowerCase()] ?? 3));
+  empty.style.display = filtered.length === 0 ? 'block' : 'none';
+  filtered.forEach((c, i) => {
+    const riesgo = (c.riesgo || 'bajo').toLowerCase();
+    const div = document.createElement('div');
+    div.className = 'clause';
+    div.style.animationDelay = (i * 0.06) + 's';
+    div.innerHTML = `
+      <div class="clause-tab ${riesgo}"></div>
+      <div class="clause-body">
+        <div class="clause-top">
+          <div class="clause-title">${escapeHtml(c.clausula || '')}</div>
+          <div class="risk-pill ${riesgo}">${riesgo}</div>
+        </div>
+        <div class="clause-category">${escapeHtml(c.categoria || '')}</div>
+        <div class="clause-explain">${escapeHtml(c.explicacion || '')}</div>
+        ${c.cita_textual ? `<div class="clause-quote">${escapeHtml(c.cita_textual)}</div>` : ''}
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+/* ---------- Historial ---------- */
+function renderHistorial() {
+  const hist = getHistorial();
+  const container = document.getElementById('historialContent');
+  const statsBar = document.getElementById('statsBar');
+
+  if (hist.length === 0) {
+    statsBar.innerHTML = '';
+    container.innerHTML = `<div class="historial-empty"><div style="font-size:32px;">📄</div><p>Todavía no analizaste ningún documento.<br>Andá a la pestaña "Analizar" para empezar.</p></div>`;
+    return;
+  }
+
+  const totalDocs = hist.length;
+  const totalClausulas = hist.reduce((sum, h) => sum + (h.clausulas?.length || 0), 0);
+  const totalAltas = hist.reduce((sum, h) => sum + (h.clausulas?.filter(c => (c.riesgo||'').toLowerCase() === 'alto').length || 0), 0);
+  const scoreProm = Math.round(hist.reduce((sum, h) => sum + h.score, 0) / totalDocs);
+
+  statsBar.innerHTML = `
+    <div class="stats-bar">
+      <div class="stat-card"><div class="stat-num">${totalDocs}</div><div class="stat-label">Documentos analizados</div></div>
+      <div class="stat-card"><div class="stat-num">${totalClausulas}</div><div class="stat-label">Cláusulas detectadas</div></div>
+      <div class="stat-card"><div class="stat-num">${totalAltas}</div><div class="stat-label">Riesgo alto encontrado</div></div>
+      <div class="stat-card"><div class="stat-num">${scoreProm}</div><div class="stat-label">Score promedio</div></div>
+    </div>`;
+
+  let chartHtml = `<div class="compare-chart"><h3>Comparador de scores</h3>`;
+  hist.slice(0, 10).forEach(h => {
+    const color = h.score >= 70 ? '#6FA287' : h.score >= 45 ? '#E0A845' : '#E2543E';
+    chartHtml += `<div class="chart-row"><div class="chart-label">${escapeHtml(h.name)}</div><div class="chart-bar-track"><div class="chart-bar" style="width:${h.score}%; background:${color};"></div></div><div class="chart-score" style="color:${color};">${h.score}</div></div>`;
+  });
+  chartHtml += `</div>`;
+  let listHtml = `<div class="history-list">`;
+  hist.forEach(h => {
+    const color = h.score >= 70 ? '#6FA287' : h.score >= 45 ? '#E0A845' : '#E2543E';
+    const date = new Date(h.date).toLocaleDateString('es-AR');
+    listHtml += `<div class="history-item" onclick="loadFromHistorial('${h.id}')"><div class="history-info"><h4>${escapeHtml(h.name)}</h4><span>${date} · ${h.clausulas.length} cláusulas detectadas</span></div><div class="history-right"><div class="history-score" style="background:${color}22; color:${color};">${h.score}</div><button class="history-delete" onclick="event.stopPropagation(); deleteFromHistorial('${h.id}')">✕</button></div></div>`;
+  });
+  listHtml += `</div>`;
+  container.innerHTML = chartHtml + listHtml;
+}
+
+function loadFromHistorial(id) {
+  const hist = getHistorial();
+  const entry = hist.find(h => h.id === id);
+  if (!entry) return;
+  currentClauses = entry.clausulas;
+  currentFilter = 'todos';
+  const score = entry.score;
+  const circumference = 301.6;
+  const offset = circumference - (circumference * score / 100);
+  const color = score >= 70 ? '#6FA287' : score >= 45 ? '#E0A845' : '#E2543E';
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('resumenText').textContent = entry.resumen;
+  document.getElementById('verifyDate').textContent = new Date(entry.date).toLocaleString('es-AR');
+  document.getElementById('verifyHash').textContent = entry.id;
+  document.getElementById('docName').value = entry.name;
+  buildFilterTabs();
+  renderClauses();
+  switchView('analyze');
+  goToStep(3);
+  document.getElementById('pill-3').classList.add('done');
+  const results = document.getElementById('results');
+  results.style.display = 'block';
+  requestAnimationFrame(() => {
+    results.classList.add('show');
+    document.getElementById('seal-fg').style.strokeDashoffset = offset;
+    document.getElementById('seal-fg').style.stroke = color;
+  });
+}
+
+function deleteFromHistorial(id) {
+  const hist = getHistorial().filter(h => h.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
+  renderHistorial();
+}
+
+function copyHash() { navigator.clipboard.writeText(document.getElementById('verifyHash').textContent); }
+
+function resetAll() {
+  document.getElementById('jsonInput').value = '';
+  document.getElementById('docName').value = '';
+  document.getElementById('docTextInput').value = '';
+  extractedDocText = '';
+  document.getElementById('fileOk').textContent = '';
+  document.getElementById('extractStatus').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('errorMsg').style.display = 'none';
+  checkGenButton();
+  goToStep(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ================= SECCIÓN EMPRESAS ================= */
+let extractedRefText = '';
+let currentCompanyPrompt = '';
+
+const COMPANY_PROMPT_TEMPLATE_HEADER = `[SISTEMA]
+Sos un asistente legal que redacta contratos claros, balanceados y justos para ambas partes. Tu objetivo es evitar cláusulas abusivas.
+
+Al redactar, evitá activamente estos 10 patrones de cláusulas abusivas (son los mismos criterios que usamos para detectar riesgo del lado del consumidor):
+
+1. Renovación automática silenciosa sin aviso claro
+2. Cesión de datos a terceros sin justificación
+3. Cambios unilaterales de términos sin notificación
+4. Renuncia forzada a derechos de reclamo / arbitraje impuesto
+5. Penalidades desproporcionadas
+6. Limitación de responsabilidad excesiva
+7. Dificultad artificial para cancelar/dar de baja
+8. Uso no declarado de datos para entrenar IA
+9. Licencias excesivamente amplias sobre contenido del usuario
+10. Vigencia de obligaciones post-cancelación sin justificación razonable
+
+Redactá el contrato completo, en español, con formato de documento legal (cláusulas numeradas), listo para revisión de un profesional. Al final agregá una nota breve aclarando que es un borrador generado por IA y debe ser revisado por un abogado antes de su uso. Respondé solamente con el texto del contrato, sin explicaciones adicionales antes o después.
+
+[USUARIO]
+Redactá un borrador de contrato con estos datos:
+
+`;
+
+const COMPANY_PROMPT_AVOID = ``;
+
+function goToCompanyStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('estep-' + i).classList.toggle('active', i === n);
+    const pill = document.getElementById('epill-' + i);
+    pill.classList.toggle('active', i === n);
+    pill.classList.toggle('done', i < n);
+  });
+  document.getElementById('companyResults').style.display = 'none';
+}
+
+function setRefMode(mode) {
+  document.querySelectorAll('#estep-1 .doc-input-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  document.getElementById('refModePdf').style.display = mode === 'pdf' ? 'block' : 'none';
+  document.getElementById('refModeText').style.display = mode === 'text' ? 'block' : 'none';
+  document.getElementById('refModeNone').style.display = mode === 'none' ? 'block' : 'none';
+}
+
+const refDropZone = document.getElementById('refDropZone');
+if (refDropZone) {
+  ['dragover','dragleave','drop'].forEach(evt => {
+    refDropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      refDropZone.classList.toggle('dragover', evt === 'dragover');
+      if (evt === 'drop' && e.dataTransfer.files.length) extractRefPdf(e.dataTransfer.files[0]);
+    });
+  });
+}
+
+function handleRefPdfFile(event) {
+  const file = event.target.files[0];
+  if (file) extractRefPdf(file);
+}
+
+async function extractRefPdf(file) {
+  const status = document.getElementById('refExtractStatus');
+  const fileOk = document.getElementById('refFileOk');
+  status.style.display = 'block';
+  status.textContent = 'Leyendo PDF...';
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let fullText = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      fullText += content.items.map(it => it.str).join(' ') + '\n\n';
+    }
+    extractedRefText = fullText.trim();
+    status.textContent = `✓ Referencia leída (${pdf.numPages} páginas)`;
+    fileOk.textContent = '✓ ' + file.name;
+  } catch (err) {
+    status.textContent = 'No pudimos leer este PDF. Probá pegando el texto.';
+    extractedRefText = '';
+  }
+}
+
+function generateCompanyPrompt() {
+  const type = document.getElementById('contractType').value;
+  const company = document.getElementById('companyName').value.trim() || '[Nombre de la empresa]';
+  const counterpart = document.getElementById('counterpartRole').value.trim() || '[Contraparte]';
+  const jurisdiction = document.getElementById('jurisdiction').value.trim() || 'Argentina';
+  const keyPoints = document.getElementById('keyPoints').value.trim() || 'sin puntos adicionales especificados';
+
+  const refMode = document.querySelector('#estep-1 .doc-input-tab.active').dataset.mode;
+  let refText = '';
+  if (refMode === 'pdf') refText = extractedRefText;
+  if (refMode === 'text') refText = document.getElementById('refTextInput').value.trim();
+
+  let body = `- Tipo de contrato: ${type}
+- Empresa/parte que ofrece: ${company}
+- Contraparte: ${counterpart}
+- Jurisdicción: ${jurisdiction}
+- Puntos clave a incluir: ${keyPoints}
+`;
+
+  if (refText) {
+    body += `
+Usá el siguiente contrato como referencia de estructura y estilo (pero corrigiendo cualquier cláusula abusiva que tenga):
+
+"""
+${refText}
+"""
+`;
+  }
+
+  currentCompanyPrompt = COMPANY_PROMPT_TEMPLATE_HEADER + body + COMPANY_PROMPT_AVOID;
+  document.getElementById('companyPromptPreview').textContent = currentCompanyPrompt;
+  goToCompanyStep(2);
+}
+
+function copyCompanyPrompt() {
+  navigator.clipboard.writeText(currentCompanyPrompt);
+  const btn = event.target;
+  const original = btn.textContent;
+  btn.textContent = '✓ Copiado';
+  setTimeout(() => { btn.textContent = original; }, 1500);
+}
+
+function renderCompanyDoc() {
+  const text = document.getElementById('companyResultInput').value.trim();
+  if (!text) return;
+  document.getElementById('companyDocText').textContent = text;
+  document.getElementById('companyResults').style.display = 'block';
+  document.getElementById('epill-3').classList.add('done');
+  document.getElementById('companyResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetCompanyAll() {
+  document.getElementById('companyName').value = '';
+  document.getElementById('counterpartRole').value = '';
+  document.getElementById('keyPoints').value = '';
+  document.getElementById('refTextInput').value = '';
+  document.getElementById('companyResultInput').value = '';
+  extractedRefText = '';
+  document.getElementById('refFileOk').textContent = '';
+  document.getElementById('refExtractStatus').style.display = 'none';
+  document.getElementById('companyResults').style.display = 'none';
+  goToCompanyStep(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ================= ASISTENTE DE EMAIL ================= */
+let currentMailPrompt = '';
+let currentMailResult = null;
+
+const MAIL_PROMPT_HEADER = `[SISTEMA]
+Sos un asistente de redacción de emails profesionales en español. Escribís mensajes claros, breves, y en el tono solicitado, sin relleno innecesario ni frases hechas vacías.
+
+Reglas:
+- Respetá estrictamente el tono pedido (formal, amigable, directo o persuasivo).
+- Si es una respuesta a un email recibido, respondé puntualmente lo que corresponda, sin ignorar el contenido original.
+- Si es un seguimiento/recordatorio, sé breve y cortés, sin sonar insistente.
+- Cerrá siempre con la firma indicada.
+- No inventes datos que no te dieron (fechas, nombres, montos) — si falta algo importante, dejá un placeholder entre corchetes, ej: [FECHA].
+
+Respondé SOLAMENTE con un JSON válido, sin texto antes ni después, con esta estructura exacta:
+
+{
+  "asunto": "línea de asunto del email",
+  "cuerpo": "el texto completo del email, incluyendo saludo inicial y firma al final"
+}
+
+[USUARIO]
+Redactá un email con estos datos:
+
+`;
+
+function toggleMailOriginal() {
+  const type = document.getElementById('mailType').value;
+  document.getElementById('mailOriginalWrap').style.display = type === 'respuesta' ? 'block' : 'none';
+}
+
+function goToMailStep(n) {
+  [1, 2, 3].forEach(i => {
+    document.getElementById('mailstep-' + i).classList.toggle('active', i === n);
+    const pill = document.getElementById('mailpill-' + i);
+    pill.classList.toggle('active', i === n);
+    pill.classList.toggle('done', i < n);
+  });
+  document.getElementById('mailResults').style.display = 'none';
+}
+
+function generateMailPrompt() {
+  const type = document.getElementById('mailType').value;
+  const typeLabel = { nuevo: 'Email nuevo', respuesta: 'Respuesta a un email recibido', seguimiento: 'Seguimiento / recordatorio' }[type];
+  const tone = document.getElementById('mailTone').value;
+  const to = document.getElementById('mailTo').value.trim() || '(no especificado)';
+  const signature = document.getElementById('mailSignature').value.trim() || '[TU NOMBRE]';
+  const topic = document.getElementById('mailTopic').value.trim();
+
+  if (!topic) return;
+
+  let body = `- Tipo de mensaje: ${typeLabel}
+- Tono: ${tone}
+- Destinatario: ${to}
+- Firma: ${signature}
+- Tema / qué se quiere decir: ${topic}
+`;
+
+  if (type === 'respuesta') {
+    const original = document.getElementById('mailOriginalText').value.trim();
+    if (original) {
+      body += `
+Email original que se está respondiendo:
+
+"""
+${original}
+"""
+`;
+    }
+  }
+
+  currentMailPrompt = MAIL_PROMPT_HEADER + body;
+  document.getElementById('mailPromptPreview').textContent = currentMailPrompt;
+  goToMailStep(2);
+}
+
+function copyMailPrompt() {
+  navigator.clipboard.writeText(currentMailPrompt);
+  const btn = event.target;
+  const original = btn.textContent;
+  btn.textContent = '✓ Copiado';
+  setTimeout(() => { btn.textContent = original; }, 1500);
+}
+
+function renderMailResult() {
+  const raw = document.getElementById('mailResultInput').value.trim();
+  const errorMsg = document.getElementById('mailErrorMsg');
+
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (e) {
+    errorMsg.style.display = 'block';
+    document.getElementById('mailResults').style.display = 'none';
+    return;
+  }
+  errorMsg.style.display = 'none';
+
+  currentMailResult = data;
+  document.getElementById('mailAsuntoText').textContent = data.asunto || '(sin asunto)';
+  document.getElementById('mailCuerpoText').textContent = data.cuerpo || '';
+  document.getElementById('mailResults').style.display = 'block';
+  document.getElementById('mailpill-3').classList.add('done');
+  document.getElementById('mailResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openMailto() {
+  if (!currentMailResult) return;
+  const to = document.getElementById('mailTo').value.trim();
+  const subject = encodeURIComponent(currentMailResult.asunto || '');
+  const bodyText = encodeURIComponent(currentMailResult.cuerpo || '');
+  window.location.href = `mailto:${to}?subject=${subject}&body=${bodyText}`;
+}
+
+function copyMailResult() {
+  if (!currentMailResult) return;
+  const text = `Asunto: ${currentMailResult.asunto}\n\n${currentMailResult.cuerpo}`;
+  navigator.clipboard.writeText(text);
+  const btn = event.target;
+  const original = btn.textContent;
+  btn.textContent = '✓ Copiado';
+  setTimeout(() => { btn.textContent = original; }, 1500);
+}
+
+function resetMailAll() {
+  document.getElementById('mailTo').value = '';
+  document.getElementById('mailSignature').value = '';
+  document.getElementById('mailTopic').value = '';
+  document.getElementById('mailOriginalText').value = '';
+  document.getElementById('mailResultInput').value = '';
+  document.getElementById('mailResults').style.display = 'none';
+  currentMailResult = null;
+  goToMailStep(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

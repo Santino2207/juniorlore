@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JuniorLore — Analizador de contratos y T&C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo-mark">
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+            <!-- cuerpo -->
+            <circle cx="15" cy="30" r="8" fill="#E3A94A"/>
+            <!-- cabeza -->
+            <circle cx="18" cy="17" r="10" fill="#E3A94A"/>
+            <!-- cresta -->
+            <path d="M12 8 Q10 3 13 1" stroke="#E3A94A" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M17 6 Q16 2 19 1" stroke="#E3A94A" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M21 7 Q21 3 24 2" stroke="#E3A94A" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- pico -->
+            <path d="M26 14c5 0 7 3 4 6-2 2-5 0-5-3z" fill="#C98A2C"/>
+            <!-- ala -->
+            <path d="M9 28c-1 3 0 6 3 8" stroke="#C98A2C" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <!-- monoculo -->
+            <circle cx="21" cy="14" r="4.2" stroke="#F5F1E7" stroke-width="1.6" fill="none"/>
+            <circle cx="21" cy="14" r="1.3" fill="#1B2130"/>
+            <path d="M24.5 17c1.5 1.5 2 4 1 6.5" stroke="#F5F1E7" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+          </svg>
+        </span>
+        <h1>Junior<span class="lore">Lore</span></h1>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-view="analyze" onclick="switchView('analyze')">Analizar</button>
+        <button class="nav-tab" data-view="historial" onclick="switchView('historial')">Historial</button>
+        <button class="nav-tab" data-view="empresas" onclick="switchView('empresas')">Empresas</button>
+        <button class="nav-tab" data-view="email" onclick="switchView('email')">Email</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- VISTA ANALIZAR -->
+    <div class="view active" id="view-analyze">
+      <div class="hero">
+        <div class="hero-eyebrow">Antes de firmar, entendé qué firmás</div>
+        <h2>Detectá cláusulas riesgosas en segundos, no en 20 páginas.</h2>
+        <p>Subí un PDF o pegá el texto de tu contrato — JuniorLore arma el análisis automáticamente y te dice qué cláusulas conviene revisar dos veces.</p>
+      </div>
+
+      <div class="pricing-section">
+        <div class="pricing-eyebrow">Planes</div>
+        <div class="pricing-grid">
+          <div class="price-card">
+            <h4>Personal</h4>
+            <div class="price">Gratis</div>
+            <div class="desc">Para revisar contratos y T&C antes de firmar.</div>
+            <ul>
+              <li>Análisis ilimitados</li>
+              <li>Historial personal</li>
+              <li>Reportes descargables</li>
+            </ul>
+          </div>
+          <div class="price-card featured">
+            <div class="badge">Más elegido</div>
+            <h4>Business</h4>
+            <div class="price">USD 29<span>/mes</span></div>
+            <div class="desc">Para estudios y equipos legales que revisan contratos todo el tiempo.</div>
+            <ul>
+              <li>Todo lo de Personal</li>
+              <li>Generador de contratos para empresas</li>
+              <li>Comparador multi-documento</li>
+              <li>Soporte prioritario</li>
+            </ul>
+          </div>
+          <div class="price-card">
+            <h4>Enterprise</h4>
+            <div class="price">A medida</div>
+            <div class="desc">Integración vía API para plataformas y marketplaces.</div>
+            <ul>
+              <li>Todo lo de Business</li>
+              <li>API dedicada</li>
+              <li>Sello de transparencia embebible</li>
+              <li>SLA y onboarding dedicado</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <div class="step-pill active" id="pill-1"><span class="n">1</span> Documento</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="pill-2"><span class="n">2</span> Analizar en Claude</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="pill-3"><span class="n">3</span> Resultado</div>
+      </div>
+
+      <!-- PASO 1: documento -->
+      <div class="step-view active" id="step-1">
+        <div class="input-panel">
+          <div class="doc-name-row">
+            <label>Rubro del documento</label>
+            <select id="docRubro">
+              <option value="software">Software / Apps / T&C</option>
+              <option value="alquiler">Alquiler / Inmobiliario</option>
+              <option value="laboral">Laboral</option>
+              <option value="seguros">Seguros</option>
+              <option value="financiero">Financiero / Préstamos</option>
+              <option value="salud">Salud / Consentimientos médicos</option>
+            </select>
+          </div>
+
+          <div class="doc-name-row">
+            <label>Nombre del documento</label>
+            <input type="text" id="docName" placeholder="Ej: Contrato de alquiler - depto Palermo">
+          </div>
+
+          <div class="doc-input-tabs">
+            <button class="doc-input-tab active" data-mode="pdf" onclick="setDocMode('pdf')">Subir PDF</button>
+            <button class="doc-input-tab" data-mode="text" onclick="setDocMode('text')">Pegar texto</button>
+          </div>
+
+          <div id="docModePdf">
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInputDoc').click()">
+              <div class="icon">📄</div>
+              <p>Arrastrá tu PDF acá o hacé clic para elegirlo</p>
+              <div class="file-ok" id="fileOk"></div>
+            </div>
+            <input type="file" id="fileInputDoc" accept="application/pdf" onchange="handlePdfFile(event)">
+            <div class="extract-status" id="extractStatus"></div>
+          </div>
+
+          <div id="docModeText" style="display:none;">
+            <textarea id="docTextInput" placeholder="Pegá acá el texto completo del contrato o T&C..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" id="genPromptBtn" onclick="generatePrompt()" disabled>Generar prompt de análisis →</button>
+          </div>
+          <div class="error-msg" id="docErrorMsg">No pudimos leer el archivo. Probá con otro PDF o pegá el texto directamente.</div>
+        </div>
+
+        <div class="welcome">
+          <div class="welcome-step"><div class="num">01</div><p>Subí un PDF o pegá el texto — JuniorLore lo lee y arma el prompt combinándolo con los criterios de riesgo.</p></div>
+          <div class="welcome-step"><div class="num">02</div><p>Copiás ese prompt ya armado y lo pegás en Claude.ai (gratis).</p></div>
+          <div class="welcome-step"><div class="num">03</div><p>Traés el resultado de vuelta y el dashboard se arma solo.</p></div>
+        </div>
+      </div>
+
+      <!-- PASO 2: prompt listo -->
+      <div class="step-view" id="step-2">
+        <div class="input-panel">
+          <div class="prompt-ready-box" style="display:block;">
+            <div class="head"><div class="dot"></div><span>PROMPT LISTO — {{docNameDisplay}}</span></div>
+            <p>Extrajimos el texto y lo combinamos con los 10 criterios de riesgo. Copiá el prompt completo y pegalo en una conversación nueva de Claude.ai.</p>
+            <div class="prompt-preview" id="promptPreview"></div>
+            <div class="btn-row">
+              <button class="btn" onclick="copyPrompt()">📋 Copiar prompt completo</button>
+              <button class="btn-outline-amber" onclick="openClaude()">Abrir Claude.ai ↗</button>
+              <button class="btn-ghost" onclick="goToStep(1)">← Volver</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goToStep(3)">Ya tengo el resultado, continuar →</button>
+        </div>
+      </div>
+
+      <!-- PASO 3: pegar resultado -->
+      <div class="step-view" id="step-3">
+        <div class="input-panel">
+          <div class="input-label">
+            <span>Pegá acá el resultado (JSON) que te devolvió Claude</span>
+            <span class="upload-link" onclick="document.getElementById('fileInputJson').click()">o subir archivo</span>
+          </div>
+          <input type="file" id="fileInputJson" accept=".json,.txt" onchange="handleJsonFile(event)">
+          <textarea id="jsonInput" placeholder='{ "resumen_general": "...", "score": 78, "clausulas": [...] }'></textarea>
+          <div class="btn-row">
+            <button class="btn" onclick="render()">Analizar</button>
+            <button class="btn-ghost" onclick="goToStep(2)">← Volver</button>
+            <button class="btn-ghost" onclick="resetAll()">Empezar de nuevo</button>
+          </div>
+          <div class="error-msg" id="errorMsg">El texto pegado no es un JSON válido. Revisá que copiaste la respuesta completa.</div>
+        </div>
+      </div>
+
+      <div id="results">
+        <div class="score-block">
+          <div class="seal">
+            <svg width="110" height="110" viewBox="0 0 110 110">
+              <circle class="seal-bg" cx="55" cy="55" r="48" fill="none" stroke-width="7"/>
+              <circle id="seal-fg" cx="55" cy="55" r="48" fill="none" stroke="#E0A845" stroke-width="7" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6"/>
+            </svg>
+            <div class="seal-value">
+              <div class="seal-num" id="scoreNum">—</div>
+              <div class="seal-label">SCORE</div>
+            </div>
+          </div>
+          <div class="score-text">
+            <span class="eyebrow">Resumen general</span>
+            <p id="resumenText"></p>
+          </div>
+        </div>
+
+        <div class="verify-stamp">
+          <div class="verify-left">
+            <div class="verify-icon"></div>
+            <div class="verify-text">Analizado el <span id="verifyDate"></span> · hash <span class="hash" id="verifyHash" onclick="copyHash()" title="Clic para copiar"></span></div>
+          </div>
+          <button class="btn-ghost" onclick="window.print()">↓ Descargar reporte</button>
+        </div>
+
+        <div class="filters">
+          <div class="filter-tabs" id="filterTabs"></div>
+          <button class="btn-ghost" onclick="resetAll()">Analizar otro documento</button>
+        </div>
+
+        <div id="clauseList"></div>
+        <div class="empty-filter" id="emptyFilter">No hay cláusulas en esta categoría de riesgo — buena señal.</div>
+      </div>
+    </div>
+
+    <!-- VISTA HISTORIAL -->
+    <div class="view" id="view-historial">
+      <div class="hero" style="padding-bottom: 20px;">
+        <div class="hero-eyebrow">Tus documentos analizados</div>
+        <h2 style="font-size: 26px;">Comparalos entre sí</h2>
+      </div>
+      <div id="statsBar"></div>
+      <div id="historialContent"></div>
+    </div>
+
+    <!-- VISTA EMPRESAS -->
+    <div class="view" id="view-empresas">
+      <div class="hero">
+        <div class="hero-eyebrow">Para empresas</div>
+        <h2>Redactá contratos justos, sin cláusulas abusivas.</h2>
+        <p>Contanos qué contrato necesitás y (opcionalmente) subí uno de referencia. JuniorLore arma un borrador evitando los 10 patrones de riesgo que detectamos del lado del consumidor.</p>
+      </div>
+
+      <div class="disclaimer-banner">
+        <div class="ico">!</div>
+        <p><strong>Esto es un borrador generado por IA, no asesoramiento legal.</strong> Antes de usar o firmar cualquier contrato, hacelo revisar por un abogado o escribano matriculado. JuniorLore te ayuda a partir de un buen punto de partida, no reemplaza esa revisión.</p>
+      </div>
+
+      <div class="stepper">
+        <div class="step-pill active" id="epill-1"><span class="n">1</span> Datos</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="epill-2"><span class="n">2</span> Generar en Claude</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="epill-3"><span class="n">3</span> Documento</div>
+      </div>
+
+      <!-- Paso 1: datos del contrato -->
+      <div class="step-view active" id="estep-1">
+        <div class="input-panel">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Tipo de contrato</label>
+              <select id="contractType">
+                <option value="Alquiler de vivienda">Alquiler de vivienda</option>
+                <option value="Prestación de servicios">Prestación de servicios</option>
+                <option value="Contrato laboral">Contrato laboral</option>
+                <option value="Términos y condiciones de app/web">Términos y condiciones de app/web</option>
+                <option value="Otro">Otro (especificar en puntos clave)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Nombre de tu empresa</label>
+              <input type="text" id="companyName" placeholder="Ej: Acme S.A.">
+            </div>
+            <div class="form-field">
+              <label>Contraparte (rol)</label>
+              <input type="text" id="counterpartRole" placeholder="Ej: Inquilino, Cliente, Empleado, Usuario">
+            </div>
+            <div class="form-field">
+              <label>Jurisdicción</label>
+              <input type="text" id="jurisdiction" placeholder="Ej: Ciudad de Buenos Aires, Argentina" value="Argentina">
+            </div>
+            <div class="form-field full">
+              <label>Puntos clave que querés incluir</label>
+              <input type="text" id="keyPoints" placeholder="Ej: pago mensual, plazo de 12 meses, cláusula de confidencialidad">
+            </div>
+          </div>
+
+          <div class="ref-doc-optional">
+            <span class="opt-label">Opcional: subí un contrato de referencia (para mantener tu estilo/formato)</span>
+            <div class="doc-input-tabs">
+              <button class="doc-input-tab active" data-mode="pdf" onclick="setRefMode('pdf')">Subir PDF</button>
+              <button class="doc-input-tab" data-mode="text" onclick="setRefMode('text')">Pegar texto</button>
+              <button class="doc-input-tab" data-mode="none" onclick="setRefMode('none')">Sin referencia</button>
+            </div>
+            <div id="refModePdf">
+              <div class="drop-zone" id="refDropZone" onclick="document.getElementById('fileInputRef').click()">
+                <div class="icon">📎</div>
+                <p>Arrastrá un PDF de referencia o hacé clic para elegirlo</p>
+                <div class="file-ok" id="refFileOk"></div>
+              </div>
+              <input type="file" id="fileInputRef" accept="application/pdf" onchange="handleRefPdfFile(event)">
+              <div class="extract-status" id="refExtractStatus"></div>
+            </div>
+            <div id="refModeText" style="display:none;">
+              <textarea id="refTextInput" placeholder="Pegá acá el texto del contrato de referencia..."></textarea>
+            </div>
+            <div id="refModeNone" style="display:none;">
+              <p style="color:var(--text-lo); font-size:13px; padding:10px 0;">Se generará el borrador solo con los datos del formulario, sin documento de referencia.</p>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" onclick="generateCompanyPrompt()">Generar prompt de redacción →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paso 2: prompt listo -->
+      <div class="step-view" id="estep-2">
+        <div class="input-panel">
+          <div class="prompt-ready-box" style="display:block;">
+            <div class="head"><div class="dot"></div><span>PROMPT DE REDACCIÓN LISTO</span></div>
+            <p>Copiá el prompt y pegalo en una conversación nueva de Claude.ai. Te va a devolver el texto completo del contrato en borrador.</p>
+            <div class="prompt-preview" id="companyPromptPreview"></div>
+            <div class="btn-row">
+              <button class="btn" onclick="copyCompanyPrompt()">📋 Copiar prompt completo</button>
+              <button class="btn-outline-amber" onclick="openClaude()">Abrir Claude.ai ↗</button>
+              <button class="btn-ghost" onclick="goToCompanyStep(1)">← Volver</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goToCompanyStep(3)">Ya tengo el borrador, continuar →</button>
+        </div>
+      </div>
+
+      <!-- Paso 3: pegar y ver el documento -->
+      <div class="step-view" id="estep-3">
+        <div class="input-panel">
+          <div class="input-label"><span>Pegá acá el borrador de contrato que te devolvió Claude</span></div>
+          <textarea id="companyResultInput" placeholder="Pegá acá el texto completo del contrato generado..."></textarea>
+          <div class="btn-row">
+            <button class="btn" onclick="renderCompanyDoc()">Ver documento</button>
+            <button class="btn-ghost" onclick="goToCompanyStep(2)">← Volver</button>
+            <button class="btn-ghost" onclick="resetCompanyAll()">Empezar de nuevo</button>
+          </div>
+        </div>
+
+        <div id="companyResults" style="display:none;">
+          <div class="disclaimer-banner">
+            <div class="ico">!</div>
+            <p><strong>Recordá:</strong> este es un borrador generado por IA. Hacelo revisar por un profesional antes de usarlo.</p>
+          </div>
+          <div class="doc-preview-card" id="companyDocText"></div>
+          <div class="btn-row">
+            <button class="btn-ghost" onclick="window.print()">↓ Descargar / Imprimir</button>
+            <button class="btn-ghost" onclick="resetCompanyAll()">Generar otro contrato</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA EMAIL -->
+    <div class="view" id="view-email">
+      <div class="hero">
+        <div class="hero-eyebrow">Asistente de email</div>
+        <h2>Redactá o respondé mails en segundos.</h2>
+        <p>Contanos qué necesitás — responder algo que te llegó, escribir uno nuevo, o hacer un seguimiento — y armamos el prompt listo para Claude.ai.</p>
+      </div>
+
+      <div class="stepper">
+        <div class="step-pill active" id="mailpill-1"><span class="n">1</span> Datos</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="mailpill-2"><span class="n">2</span> Generar en Claude</div>
+        <div class="step-connector"></div>
+        <div class="step-pill" id="mailpill-3"><span class="n">3</span> Resultado</div>
+      </div>
+
+      <!-- Paso 1: datos del email -->
+      <div class="step-view active" id="mailstep-1">
+        <div class="input-panel">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Tipo de mensaje</label>
+              <select id="mailType" onchange="toggleMailOriginal()">
+                <option value="nuevo">Email nuevo</option>
+                <option value="respuesta">Respuesta a un email recibido</option>
+                <option value="seguimiento">Seguimiento / recordatorio</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Tono</label>
+              <select id="mailTone">
+                <option value="formal">Formal</option>
+                <option value="amigable">Amigable</option>
+                <option value="directo">Directo / breve</option>
+                <option value="persuasivo">Persuasivo</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Destinatario (email, opcional)</label>
+              <input type="text" id="mailTo" placeholder="Ej: contacto@empresa.com">
+            </div>
+            <div class="form-field">
+              <label>Tu nombre (para la firma)</label>
+              <input type="text" id="mailSignature" placeholder="Ej: Santino Araujo">
+            </div>
+            <div class="form-field full">
+              <label>Tema / qué querés decir</label>
+              <input type="text" id="mailTopic" placeholder="Ej: pedir una prórroga de 1 semana para entregar el proyecto">
+            </div>
+          </div>
+
+          <div class="ref-doc-optional" id="mailOriginalWrap" style="display:none;">
+            <span class="opt-label">Pegá el email original que estás respondiendo</span>
+            <textarea id="mailOriginalText" placeholder="Pegá acá el texto completo del email que recibiste..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" onclick="generateMailPrompt()">Generar prompt de email →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paso 2: prompt listo -->
+      <div class="step-view" id="mailstep-2">
+        <div class="input-panel">
+          <div class="prompt-ready-box" style="display:block;">
+            <div class="head"><div class="dot"></div><span>PROMPT DE EMAIL LISTO</span></div>
+            <p>Copiá el prompt y pegalo en una conversación nueva de Claude.ai. Te va a devolver el asunto y el cuerpo del mail en formato JSON.</p>
+            <div class="prompt-preview" id="mailPromptPreview"></div>
+            <div class="btn-row">
+              <button class="btn" onclick="copyMailPrompt()">📋 Copiar prompt completo</button>
+              <button class="btn-outline-amber" onclick="openClaude()">Abrir Claude.ai ↗</button>
+              <button class="btn-ghost" onclick="goToMailStep(1)">← Volver</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goToMailStep(3)">Ya tengo el resultado, continuar →</button>
+        </div>
+      </div>
+
+      <!-- Paso 3: pegar y ver el email -->
+      <div class="step-view" id="mailstep-3">
+        <div class="input-panel">
+          <div class="input-label"><span>Pegá acá el JSON que te devolvió Claude</span></div>
+          <textarea id="mailResultInput" placeholder='{ "asunto": "...", "cuerpo": "..." }'></textarea>
+          <div class="btn-row">
+            <button class="btn" onclick="renderMailResult()">Ver email</button>
+            <button class="btn-ghost" onclick="goToMailStep(2)">← Volver</button>
+            <button class="btn-ghost" onclick="resetMailAll()">Empezar de nuevo</button>
+          </div>
+          <div class="error-msg" id="mailErrorMsg">El texto pegado no es un JSON válido. Revisá que copiaste la respuesta completa.</div>
+        </div>
+
+        <div id="mailResults" style="display:none;">
+          <div class="doc-preview-card" id="mailPreviewCard" style="font-family: var(--font-body); white-space: normal;">
+            <div style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a4a; margin-bottom: 6px;">Asunto</div>
+            <div id="mailAsuntoText" style="font-weight: 600; font-size: 16px; margin-bottom: 18px;"></div>
+            <div style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7a4a; margin-bottom: 6px;">Cuerpo</div>
+            <div id="mailCuerpoText" style="white-space: pre-wrap; line-height: 1.7;"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" onclick="openMailto()">✉ Responder por mail</button>
+            <button class="btn-ghost" onclick="copyMailResult()">Copiar texto</button>
+            <button class="btn-ghost" onclick="resetMailAll()">Redactar otro email</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>JuniorLore · CoderCup AI 2026</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

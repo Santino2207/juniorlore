@@ -1,0 +1,27 @@
+CONTRATO DE TRABAJO
+
+Entre TECNOSOFT S.A. (en adelante "LA EMPLEADORA"), con domicilio en Av. Corrientes 1234, CABA, y el Sr./Sra. _________________, DNI N° __________ (en adelante "EL EMPLEADO/A"), se conviene celebrar el presente contrato de trabajo sujeto a las siguientes cláusulas:
+
+PRIMERA - Objeto. EL EMPLEADO/A se desempeñará en el cargo de Desarrollador/a de Software, bajo dependencia de LA EMPLEADORA, con una jornada de 40 horas semanales.
+
+SEGUNDA - Remuneración. La remuneración mensual bruta será de $1.500.000 (pesos), pagadera los días 1 de cada mes por transferencia bancaria.
+
+TERCERA - Período de prueba. Se establece un período de prueba de 6 (seis) meses, durante el cual cualquiera de las partes podrá rescindir el contrato sin expresión de causa y sin derecho a indemnización alguna.
+
+CUARTA - Horas extraordinarias. EL EMPLEADO/A podrá ser requerido para realizar horas de trabajo adicionales según necesidad operativa de LA EMPLEADORA. Dichas horas se consideran incluidas dentro de la remuneración mensual pactada, sin generar derecho a pago adicional, en virtud de la naturaleza de las funciones desempeñadas.
+
+QUINTA - Propiedad intelectual. Todo desarrollo, código fuente, invención, diseño o creación de cualquier naturaleza que EL EMPLEADO/A produzca durante la vigencia del presente contrato, así como también fuera del horario laboral pero utilizando conocimientos adquiridos en LA EMPLEADORA, será de exclusiva propiedad de LA EMPLEADORA, sin derecho a compensación adicional ni reconocimiento de autoría.
+
+SEXTA - Confidencialidad. EL EMPLEADO/A se compromete a mantener confidencialidad sobre toda información de LA EMPLEADORA de forma indefinida, incluso después de finalizada la relación laboral por cualquier causa, sin límite temporal alguno.
+
+SÉPTIMA - No competencia. Por un plazo de 24 (veinticuatro) meses posteriores a la finalización del contrato, EL EMPLEADO/A no podrá trabajar, de forma directa o indirecta, para ninguna empresa que LA EMPLEADORA considere competidora, en ningún país, sin compensación alguna por dicha restricción.
+
+OCTAVA - Modificación de funciones. LA EMPLEADORA se reserva el derecho de modificar las funciones, el lugar de trabajo y el horario de EL EMPLEADO/A en cualquier momento, según su exclusivo criterio, sin que ello genere derecho a reclamo.
+
+NOVENA - Vacaciones. EL EMPLEADO/A gozará de las vacaciones establecidas por la Ley de Contrato de Trabajo N° 20.744, según su antigüedad.
+
+DÉCIMA - Extinción del contrato. En caso de despido sin causa, LA EMPLEADORA abonará la indemnización mínima establecida por la Ley de Contrato de Trabajo, sin adicionales de ningún tipo, cualquiera sea el motivo invocado por EL EMPLEADO/A para su reclamo.
+
+DÉCIMO PRIMERA - Jurisdicción. Para cualquier controversia derivada del presente contrato, las partes se someten a la jurisdicción de los tribunales ordinarios del domicilio de LA EMPLEADORA, con renuncia expresa a cualquier otro fuero que pudiera corresponder.
+
+En prueba de conformidad, se firman dos ejemplares de un mismo tenor y a un solo efecto, en la Ciudad de Buenos Aires, a los ___ días del mes de _______ de 2026.
